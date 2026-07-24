@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from "react";
 import { Tooltip } from "@heroui/react";
 import SkillModal from "./SkillModal";
 import McpModal from "./McpModal";
+import FlowsModal from "./FlowsModal";
 
 /* ── Icons ── */
 const icons = {
@@ -292,6 +293,7 @@ export default function SidebarLeft({ activeTool, onToolSelect }) {
   const [showApiModal, setShowApiModal] = useState(false);
   const [showSkillModal, setShowSkillModal] = useState(false);
   const [showMcpModal, setShowMcpModal] = useState(false);
+  const [showFlowsModal, setShowFlowsModal] = useState(false);
 
   const handleAddNode = (toolId) => {
     if (typeof window !== "undefined" && window.__flowAddNode) {
@@ -321,6 +323,10 @@ export default function SidebarLeft({ activeTool, onToolSelect }) {
                       setShowMcpModal(true);
                       return;
                     }
+                    if (t.id === "design") {
+                      setShowFlowsModal(true);
+                      return;
+                    }
                     onToolSelect(activeTool === t.id ? null : t.id);
                     setOpenPopup(openPopup === t.id ? null : t.id);
                   }}
@@ -333,7 +339,7 @@ export default function SidebarLeft({ activeTool, onToolSelect }) {
               </Tooltip.Content>
             </Tooltip>
 
-            {openPopup === t.id && t.id !== "api" && t.id !== "skill" && t.id !== "mcp" && (
+            {openPopup === t.id && t.id !== "api" && t.id !== "skill" && t.id !== "mcp" && t.id !== "design" && (
               <ToolPopup
                 toolId={t.id}
                 label={t.tip}
@@ -359,6 +365,7 @@ export default function SidebarLeft({ activeTool, onToolSelect }) {
       {showApiModal && <ApiKeyModal onClose={() => setShowApiModal(false)} />}
       {showSkillModal && <SkillModal onClose={() => setShowSkillModal(false)} />}
       {showMcpModal && <McpModal onClose={() => setShowMcpModal(false)} />}
+      {showFlowsModal && <FlowsModal onClose={() => setShowFlowsModal(false)} />}
     </>
   );
 }
