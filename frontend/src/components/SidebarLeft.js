@@ -5,6 +5,7 @@ import { Tooltip } from "@heroui/react";
 import SkillModal from "./SkillModal";
 import McpModal from "./McpModal";
 import FlowsModal from "./FlowsModal";
+import GenericRegistryModal from "./GenericRegistryModal";
 
 /* ── Icons ── */
 const icons = {
@@ -194,7 +195,7 @@ function ApiKeyModal({ onClose }) {
                 <select
                   value={provider}
                   onChange={e => setProvider(e.target.value)}
-                  style={{ width: "100%", padding: "10px 12px", background: "#09090b", color: "white", border: "1px solid #3f3f46", borderRadius: 8, fontSize: 13, outline: "none", cursor: "pointer" }}
+                  style={{ width: "100%", padding: "10px 12px", background: "#09090b", color: "white", border: "1px solid #3f3f46", borderRadius: 8, fontSize: 13, outline: "none", cursor: "pointer", boxSizing: "border-box" }}
                 >
                   {PROVIDERS.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
                 </select>
@@ -240,60 +241,13 @@ function ApiKeyModal({ onClose }) {
   );
 }
 
-/* ── Pop-up menu (for non-api tools) ── */
-function ToolPopup({ toolId, label, onAdd, onClose }) {
-  const ref = useRef(null);
-
-  useEffect(() => {
-    const handler = (e) => {
-      if (ref.current && !ref.current.contains(e.target)) onClose();
-    };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, [onClose]);
-
-  return (
-    <div
-      ref={ref}
-      style={{
-        position: "absolute",
-        left: "calc(100% + 10px)",
-        top: "50%",
-        transform: "translateY(-50%)",
-        background: "rgba(9,9,11,0.95)",
-        border: "1px solid rgba(255,255,255,0.1)",
-        borderRadius: 10,
-        padding: 8,
-        minWidth: 160,
-        backdropFilter: "blur(16px)",
-        zIndex: 1000,
-        boxShadow: "0 8px 32px rgba(0,0,0,0.6)",
-        animation: "popup-in 0.12s ease",
-      }}
-    >
-      <style>{`@keyframes popup-in { from { opacity:0; transform:translateY(-50%) scale(0.95); } to { opacity:1; transform:translateY(-50%) scale(1); } }`}</style>
-      <div style={{ padding: "4px 8px 8px", borderBottom: "1px solid rgba(255,255,255,0.06)", marginBottom: 6 }}>
-        <span style={{ fontSize: 11, fontWeight: 600, color: "#fafafa" }}>{label}</span>
-      </div>
-      <button
-        onClick={() => { onAdd(toolId); onClose(); }}
-        style={{ width: "100%", display: "flex", alignItems: "center", gap: 8, padding: "7px 8px", borderRadius: 6, background: "none", border: "none", color: "#a1a1aa", fontSize: 12, fontFamily: "Inter, sans-serif", cursor: "pointer", textAlign: "left", transition: "background 0.15s, color 0.15s" }}
-        onMouseEnter={e => { e.currentTarget.style.background = "rgba(255,255,255,0.06)"; e.currentTarget.style.color = "#fafafa"; }}
-        onMouseLeave={e => { e.currentTarget.style.background = "none"; e.currentTarget.style.color = "#a1a1aa"; }}
-      >
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
-        Tambah Node
-      </button>
-    </div>
-  );
-}
 
 export default function SidebarLeft({ activeTool, onToolSelect }) {
-  const [openPopup, setOpenPopup] = useState(null);
   const [showApiModal, setShowApiModal] = useState(false);
   const [showSkillModal, setShowSkillModal] = useState(false);
   const [showMcpModal, setShowMcpModal] = useState(false);
   const [showFlowsModal, setShowFlowsModal] = useState(false);
+  const [registryModal, setRegistryModal] = useState(null);
 
   const handleAddNode = (toolId) => {
     if (typeof window !== "undefined" && window.__flowAddNode) {
@@ -327,8 +281,11 @@ export default function SidebarLeft({ activeTool, onToolSelect }) {
                       setShowFlowsModal(true);
                       return;
                     }
+                    if (t.id === "sub-agent") { setRegistryModal({ type: "sub-agent", title: "Sub-Agent Manager", commandLabel: "Role" }); return; }
+                    if (t.id === "persona") { setRegistryModal({ type: "persona", title: "Persona Manager", commandLabel: "Description" }); return; }
+                    if (t.id === "agentsmd") { setRegistryModal({ type: "agentsmd", title: "Markdown Manager", commandLabel: "File Path/Content" }); return; }
+                    
                     onToolSelect(activeTool === t.id ? null : t.id);
-                    setOpenPopup(openPopup === t.id ? null : t.id);
                   }}
                 >
                   {icons[t.icon]}
@@ -338,15 +295,6 @@ export default function SidebarLeft({ activeTool, onToolSelect }) {
                 <p>{t.tip}</p>
               </Tooltip.Content>
             </Tooltip>
-
-            {openPopup === t.id && t.id !== "api" && t.id !== "skill" && t.id !== "mcp" && t.id !== "design" && (
-              <ToolPopup
-                toolId={t.id}
-                label={t.tip}
-                onAdd={handleAddNode}
-                onClose={() => { setOpenPopup(null); onToolSelect(null); }}
-              />
-            )}
           </div>
         ))}
 
@@ -366,6 +314,7 @@ export default function SidebarLeft({ activeTool, onToolSelect }) {
       {showSkillModal && <SkillModal onClose={() => setShowSkillModal(false)} />}
       {showMcpModal && <McpModal onClose={() => setShowMcpModal(false)} />}
       {showFlowsModal && <FlowsModal onClose={() => setShowFlowsModal(false)} />}
+      {registryModal && <GenericRegistryModal type={registryModal.type} title={registryModal.title} commandLabel={registryModal.commandLabel} onClose={() => setRegistryModal(null)} />}
     </>
   );
 }

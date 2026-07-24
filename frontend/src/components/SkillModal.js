@@ -104,18 +104,18 @@ export default function SkillModal({ onClose }) {
           {tab === "add" && (
             <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
               <div>
-                <label style={{ display: "block", marginBottom: 7, fontSize: 12, color: "#71717a", fontWeight: 600 }}>Skill Name</label>
-                <input placeholder="e.g. Brainstorming" value={name} onChange={e => setName(e.target.value)} style={{ width: "100%", padding: "10px 12px", background: "#09090b", color: "white", border: "1px solid #3f3f46", borderRadius: 8, fontSize: 13, boxSizing: "border-box" }} />
+                <label style={{ display: "block", marginBottom: 7, fontSize: 12, color: "#71717a", textTransform: "uppercase", letterSpacing: "0.5px", fontWeight: 600 }}>Skill Name</label>
+                <input placeholder="e.g. Brainstorming" value={name} onChange={e => setName(e.target.value)} style={{ width: "100%", padding: "10px 12px", background: "#09090b", color: "white", border: "1px solid #3f3f46", borderRadius: 8, fontSize: 13, outline: "none", boxSizing: "border-box" }} />
               </div>
               <div>
-                <label style={{ display: "block", marginBottom: 7, fontSize: 12, color: "#71717a", fontWeight: 600 }}>Command / Path</label>
-                <input placeholder="superpowers:brainstorming" value={command} onChange={e => setCommand(e.target.value)} style={{ width: "100%", padding: "10px 12px", background: "#09090b", color: "white", border: "1px solid #3f3f46", borderRadius: 8, fontSize: 13, boxSizing: "border-box" }} />
+                <label style={{ display: "block", marginBottom: 7, fontSize: 12, color: "#71717a", textTransform: "uppercase", letterSpacing: "0.5px", fontWeight: 600 }}>Command / Path</label>
+                <input placeholder="superpowers:brainstorming" value={command} onChange={e => setCommand(e.target.value)} style={{ width: "100%", padding: "10px 12px", background: "#09090b", color: "white", border: "1px solid #3f3f46", borderRadius: 8, fontSize: 13, outline: "none", boxSizing: "border-box" }} />
               </div>
               <div>
-                <label style={{ display: "block", marginBottom: 7, fontSize: 12, color: "#71717a", fontWeight: 600 }}>Source URL (GitHub Repo)</label>
-                <input placeholder="https://github.com/user/repo" value={sourceUrl} onChange={e => setSourceUrl(e.target.value)} style={{ width: "100%", padding: "10px 12px", background: "#09090b", color: "white", border: "1px solid #3f3f46", borderRadius: 8, fontSize: 13, boxSizing: "border-box" }} />
+                <label style={{ display: "block", marginBottom: 7, fontSize: 12, color: "#71717a", textTransform: "uppercase", letterSpacing: "0.5px", fontWeight: 600 }}>Source URL (GitHub Repo)</label>
+                <input placeholder="https://github.com/user/repo" value={sourceUrl} onChange={e => setSourceUrl(e.target.value)} style={{ width: "100%", padding: "10px 12px", background: "#09090b", color: "white", border: "1px solid #3f3f46", borderRadius: 8, fontSize: 13, outline: "none", boxSizing: "border-box" }} />
               </div>
-              <button onClick={handleSave} disabled={saving} style={{ padding: "11px 0", background: "#f8fafc", color: "#09090b", border: "none", borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: "pointer" }}>
+              <button onClick={handleSave} disabled={saving} style={{ padding: "11px 0", background: "#f8fafc", color: "#09090b", border: "none", borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: "pointer", opacity: saving ? 0.7 : 1, transition: "opacity 0.15s" }}>
                 {saving ? "Saving..." : "Save Skill"}
               </button>
             </div>
