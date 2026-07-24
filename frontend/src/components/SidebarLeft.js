@@ -71,6 +71,15 @@ function ApiKeyModal({ onClose }) {
     fetchKeys();
   };
 
+  const handleDelete = async (id) => {
+    try {
+      await fetch(`http://localhost:4000/api/keys/${id}`, { method: "DELETE" });
+      fetchKeys();
+    } catch (e) {
+      console.error("Failed to delete key", e);
+    }
+  };
+
   const currentPlaceholder = PROVIDERS.find(p => p.id === provider)?.placeholder || "...";
 
   return (
@@ -97,6 +106,8 @@ function ApiKeyModal({ onClose }) {
           @keyframes modal-in { from { opacity:0; transform:scale(0.96) translateY(8px); } to { opacity:1; transform:scale(1) translateY(0); } }
           .api-provider-row:hover { background: rgba(255,255,255,0.04) !important; }
           .modal-tab-btn { border:none; cursor:pointer; font-size:13px; font-family:Inter,sans-serif; transition:color 0.15s; }
+          .trash-btn { background: none; border: none; color: #71717a; cursor: pointer; padding: 4px; border-radius: 4px; transition: color 0.15s, background 0.15s; display: flex; align-items: center; justify-content: center; }
+          .trash-btn:hover { color: #ef4444; background: rgba(239, 68, 68, 0.1); }
         `}</style>
 
         {/* Header */}
@@ -159,10 +170,15 @@ function ApiKeyModal({ onClose }) {
                         <div style={{ fontSize: 13, fontWeight: 500, color: "#fafafa" }}>{pName}</div>
                         <div style={{ fontSize: 12, color: "#52525b", fontFamily: "monospace", marginTop: 2 }}>{k.key_value.slice(0, 6)}••••••••••••</div>
                       </div>
-                      <span style={{ display: "inline-flex", alignItems: "center", gap: 5, padding: "3px 10px", background: "rgba(34,197,94,0.1)", color: "#4ade80", borderRadius: 999, fontSize: 11 }}>
-                        <div style={{ width: 5, height: 5, borderRadius: "50%", background: "#4ade80" }}/>
-                        Active
-                      </span>
+                      <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                        <span style={{ display: "inline-flex", alignItems: "center", gap: 5, padding: "3px 10px", background: "rgba(34,197,94,0.1)", color: "#4ade80", borderRadius: 999, fontSize: 11 }}>
+                          <div style={{ width: 5, height: 5, borderRadius: "50%", background: "#4ade80" }}/>
+                          Active
+                        </span>
+                        <button className="trash-btn" onClick={() => handleDelete(k.id)} title="Delete Key">
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                        </button>
+                      </div>
                     </div>
                   );
                 })

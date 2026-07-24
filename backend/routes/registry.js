@@ -18,4 +18,15 @@ router.post('/', async (req, res) => {
   res.json(tool);
 });
 
+router.delete('/:id', async (req, res) => {
+  try {
+    await prisma.registryTool.delete({
+      where: { id: parseInt(req.params.id) }
+    });
+    res.json({ success: true });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
 module.exports = router;

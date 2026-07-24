@@ -35,6 +35,15 @@ export default function SkillModal({ onClose }) {
     fetchSkills();
   };
 
+  const handleDelete = async (id) => {
+    try {
+      await fetch(`http://localhost:4000/api/registry/${id}`, { method: "DELETE" });
+      fetchSkills();
+    } catch (e) {
+      console.error("Failed to delete skill", e);
+    }
+  };
+
   const handleAddToCanvas = (skill) => {
     if (typeof window !== "undefined" && window.__flowAddNode) {
       window.__flowAddNode({ type: "skill", name: skill.name, command: skill.command });
@@ -45,6 +54,10 @@ export default function SkillModal({ onClose }) {
   return (
     <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.65)", backdropFilter: "blur(6px)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999 }} onClick={onClose}>
       <div style={{ background: "#18181b", border: "1px solid #27272a", borderRadius: 14, width: 460, maxHeight: "80vh", display: "flex", flexDirection: "column", boxShadow: "0 32px 64px rgba(0,0,0,0.7)" }} onClick={e => e.stopPropagation()}>
+        <style>{`
+          .trash-btn { background: none; border: none; color: #71717a; cursor: pointer; padding: 4px; border-radius: 4px; transition: color 0.15s, background 0.15s; display: flex; align-items: center; justify-content: center; }
+          .trash-btn:hover { color: #ef4444; background: rgba(239, 68, 68, 0.1); }
+        `}</style>
         
         {/* Header */}
         <div style={{ padding: "18px 20px 0", borderBottom: "1px solid #27272a" }}>
@@ -74,7 +87,12 @@ export default function SkillModal({ onClose }) {
                       <div style={{ fontSize: 13, fontWeight: 500, color: "#fafafa" }}>{k.name}</div>
                       <div style={{ fontSize: 12, color: "#52525b", fontFamily: "monospace", marginTop: 2 }}>{k.command.slice(0,25)}{k.command.length > 25 ? '...' : ''}</div>
                     </div>
-                    <button onClick={() => handleAddToCanvas(k)} style={{ background: "#3b82f6", color: "#fff", border: "none", padding: "4px 8px", borderRadius: 6, cursor: "pointer", fontSize: 11 }}>+ Add to Canvas</button>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                      <button onClick={() => handleAddToCanvas(k)} style={{ background: "#3b82f6", color: "#fff", border: "none", padding: "4px 8px", borderRadius: 6, cursor: "pointer", fontSize: 11 }}>+ Add to Canvas</button>
+                      <button className="trash-btn" onClick={() => handleDelete(k.id)} title="Delete Skill">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                      </button>
+                    </div>
                   </div>
                 ))
               )}
