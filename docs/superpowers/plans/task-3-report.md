@@ -1,25 +1,18 @@
-# Task 3: CLI Runner (agent-visual run) - Report
+# Task 3 Report: UI - Add `sourceUrl` to Modals
 
-## What was implemented
-- Created a new `cli` package directory and initialized it with `npm init -y`.
-- Installed necessary dependencies (`socket.io-client`, `axios`).
-- Updated `cli/package.json` to include `"bin": { "agent-visual": "./index.js" }`.
-- Created `cli/index.js` which connects to the WebSocket server at `http://localhost:4000`, simulates fetching API keys, and emits telemetry events (`running` and `done` after 3 seconds) for the workspace when `agent-visual run` is executed.
-- Linked the CLI globally using `npm link`.
+## Implementation Summary
+- Added `sourceUrl` state to `SkillModal` and `McpModal`.
+- Included `sourceUrl` in POST requests to `/api/registry` for creating skills and MCP servers.
+- Reset `sourceUrl` back to empty string after saving.
+- Added labeled input fields for `sourceUrl` in the `+ Add New` tab for both modals matching dark mode / glassmorphism styling guidelines.
 
-## What was tested and test results
-- Tested running the `agent-visual` binary directly in the command line without arguments.
-- Result: Output the expected message `Usage: agent-visual run` and successfully exited with code 1. 
+## Files Changed
+- `frontend/src/components/SkillModal.js`
+- `frontend/src/components/McpModal.js`
 
-## Files changed
-- Added `cli/package.json`
-- Added `cli/index.js`
-- Added `cli/package-lock.json`
+## Self-Review Findings
+- Both input fields follow dark mode glassmorphism UI specs consistent with existing input fields (`#09090b` background, `#3f3f46` border, `#71717a` label).
+- `npm run build` executed clean with zero TypeScript or Next.js build errors.
 
-## Self-review findings
-- Implementation correctly simulates an agent runtime as specified in the instructions.
-- The use of `process.exit` handles clean shutdown.
-- Dependencies match the required specification.
-
-## Issues or concerns
+## Issues / Concerns
 - None.

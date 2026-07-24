@@ -414,6 +414,23 @@ function FlowCanvasInner() {
     }
   };
 
+  const saveFlow = async () => {
+    const name = prompt("Flow Name:");
+    if (!name) return;
+    const description = prompt("Description:");
+
+    try {
+      await fetch("http://localhost:4000/api/flows", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, description, nodes: JSON.stringify(nodes), edges: JSON.stringify(edges) }),
+      });
+      alert("Flow saved!");
+    } catch (e) {
+      alert("Error saving flow.");
+    }
+  };
+
   return (
     <ReactFlow
       nodes={nodes}
@@ -439,8 +456,28 @@ function FlowCanvasInner() {
         <StartPanel onStart={handleStartSim} simRunning={simRunning} />
       </Panel>
 
-      {/* Auto-layout button — top right */}
-      <Panel position="top-right">
+      {/* Top right buttons */}
+      <Panel position="top-right" style={{ display: "flex", gap: 8, alignItems: "center" }}>
+        <button
+          onClick={saveFlow}
+          style={{
+            background: "#10b981",
+            color: "#fff",
+            border: "none",
+            padding: "8px 16px",
+            borderRadius: 8,
+            fontSize: 13,
+            fontWeight: 600,
+            cursor: "pointer",
+            boxShadow: "0 4px 12px rgba(0,0,0,0.3)",
+            display: "flex",
+            alignItems: "center",
+            gap: 6,
+            fontFamily: "Inter, sans-serif",
+          }}
+        >
+          Save as Template
+        </button>
         <button
           onClick={applyLayout}
           style={{

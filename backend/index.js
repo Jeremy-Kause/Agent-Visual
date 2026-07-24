@@ -11,8 +11,10 @@ app.use(express.json());
 
 const apiKeysRouter = require('./routes/apiKeys');
 const registryRouter = require('./routes/registry');
+const flowsRouter = require('./routes/flows');
 app.use('/api/keys', apiKeysRouter);
 app.use('/api/registry', registryRouter);
+app.use('/api/flows', flowsRouter);
 const server = http.createServer(app);
 const io = new Server(server, {
   cors: { origin: "*", methods: ["GET", "POST"] }

@@ -9,11 +9,11 @@ router.get('/', async (req, res) => {
 });
 
 router.post('/', async (req, res) => {
-  const { name, command, type } = req.body;
+  const { name, command, type, sourceUrl } = req.body;
   const tool = await prisma.registryTool.upsert({
     where: { name },
-    update: { command, type },
-    create: { name, command, type }
+    update: { command, type, sourceUrl },
+    create: { name, command, type, sourceUrl }
   });
   res.json(tool);
 });

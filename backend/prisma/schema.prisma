@@ -15,9 +15,20 @@ model ApiKey {
 }
 
 model RegistryTool {
-  id        String   @id @default(uuid())
+  id        Int      @id @default(autoincrement())
   name      String   @unique
   command   String
   type      String   // "mcp" or "skill"
+  sourceUrl String?
   createdAt DateTime @default(now())
+}
+
+model FlowTemplate {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  nodes       String
+  edges       String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 }
