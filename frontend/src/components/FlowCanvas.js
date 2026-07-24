@@ -15,6 +15,7 @@ import {
   useReactFlow,
   ReactFlowProvider,
   Panel,
+  NodeToolbar,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import { useSocket } from "../context/SocketContext";
@@ -55,25 +56,36 @@ const STATUS_CONFIG = {
 /* ─────────────────────────────────────────────
    GENERIC NODE COMPONENT — compact, fixed size
 ───────────────────────────────────────────── */
-function FlowNode({ data, selected, type }) {
+function FlowNode({ id, data, selected, type }) {
   const s   = NODE_STYLE[type] || NODE_STYLE.skillNode;
   const st  = STATUS_CONFIG[data.status] || STATUS_CONFIG.idle;
   const isRunning = data.status === "running";
   const isDone    = data.status === "done";
+  const { deleteElements } = useReactFlow();
 
   return (
-    <div style={{
-      width: "100%", height: "100%",
-      background: "#09090b",
-      border: `1px solid ${selected ? s.accent : isDone ? `${s.accent}66` : s.border}`,
-      borderRadius: 10,
-      boxShadow: isRunning ? `0 0 0 2px ${s.accentBg}, 0 6px 20px rgba(0,0,0,0.7)` : "0 2px 8px rgba(0,0,0,0.5)",
-      fontFamily: "Inter, sans-serif",
-      overflow: "hidden",
-      display: "flex",
-      flexDirection: "column",
-      transition: "border-color 0.2s, box-shadow 0.3s",
-    }}>
+    <>
+      <NodeToolbar isVisible={selected} position={Position.Top}>
+        <button
+          onClick={() => deleteElements({ nodes: [{ id }] })}
+          style={{ background: "#ef4444", border: "none", borderRadius: 4, padding: "4px 8px", color: "white", cursor: "pointer", fontSize: 12, display: "flex", alignItems: "center", gap: 4 }}
+        >
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+          Delete
+        </button>
+      </NodeToolbar>
+      <div style={{
+        width: "100%", height: "100%",
+        background: "#09090b",
+        border: `1px solid ${selected ? s.accent : isDone ? `${s.accent}66` : s.border}`,
+        borderRadius: 10,
+        boxShadow: isRunning ? `0 0 0 2px ${s.accentBg}, 0 6px 20px rgba(0,0,0,0.7)` : "0 2px 8px rgba(0,0,0,0.5)",
+        fontFamily: "Inter, sans-serif",
+        overflow: "hidden",
+        display: "flex",
+        flexDirection: "column",
+        transition: "border-color 0.2s, box-shadow 0.3s",
+      }}>
       <Handle type="target" position={Position.Left}
         style={{ background: s.accent, width: 7, height: 7, border: "1.5px solid #09090b" }} />
 
@@ -144,6 +156,7 @@ function FlowNode({ data, selected, type }) {
 
       <style>{`@keyframes node-pulse { 0%,100%{opacity:1} 50%{opacity:0.35} }`}</style>
     </div>
+    </>
   );
 }
 
@@ -226,11 +239,11 @@ const { nodes: INIT_NODES, edges: INIT_EDGES } = getLayoutedElements(SIM_NODES_R
 const TOOL_NODE_TEMPLATE = {
   "sub-agent": { type: "subAgentNode", icon: "⊛", badge: "SUB-AGENT", defaultFields: [{ label: "Role", value: "General Tasks" }] },
   skill:       { type: "skillNode",    icon: "⚡", badge: "SKILL",     defaultFields: [{ label: "Command", value: "run" }] },
-  mcp:         { type: "mcpNode",      icon: "⊟", badge: "MCP",       defaultFields: [{ label: "Server", value: "local" }] },
+  mcp:         { type: "mcpNode",      icon: "⊟", badge: "MCP",       defaultFields: [{ label: "URL", value: "local" }] },
   api:         { type: "apiNode",      icon: "⊕", badge: "API",       defaultFields: [{ label: "Endpoint", value: "api.example.com" }] },
   design:      { type: "designNode",   icon: "◻", badge: "DESIGN",    defaultFields: [{ label: "File", value: "design.md" }] },
   persona:     { type: "personaNode",  icon: "◎", badge: "PERSONA",   defaultFields: [{ label: "Desc", value: "Helpful AI" }] },
-  agentsmd:    { type: "agentsMdNode", icon: "⬡", badge: "AGENTS",    defaultFields: [{ label: "File", value: "AGENTS.md" }] },
+  agentsmd:    { type: "agentsMdNode", icon: "⬡", badge: "AGENTS",    defaultFields: [{ label: "File Path", value: "AGENTS.md" }] },
 };
 
 /* ─────────────────────────────────────────────
@@ -335,7 +348,7 @@ function FlowCanvasInner() {
   const [nodes, setNodes, onNodesChange] = useNodesState(INIT_NODES);
   const [edges, setEdges, onEdgesChange] = useEdgesState(INIT_EDGES);
   const [simRunning, setSimRunning] = useState(false);
-  const { fitView } = useReactFlow();
+  const { fitView, screenToFlowPosition } = useReactFlow();
   const { socket } = useSocket();
 
   /* Connect edges by dragging */
@@ -367,7 +380,13 @@ function FlowCanvasInner() {
         if (type === "skill") {
           fields = [{ label: "Command", value: payload.command || "N/A" }];
         } else if (type === "mcp") {
-          fields = [{ label: "Server", value: payload.command || "N/A" }];
+          fields = [{ label: "URL", value: payload.command || "N/A" }];
+        } else if (type === "agentsmd") {
+          fields = [{ label: "File Path", value: payload.command || "N/A" }];
+        } else if (type === "sub-agent") {
+          fields = [{ label: "Role", value: payload.command || "N/A" }];
+        } else if (type === "persona") {
+          fields = [{ label: "Desc", value: payload.command || "N/A" }];
         }
       }
 
@@ -452,8 +471,53 @@ function FlowCanvasInner() {
     }
   };
 
+  /* Drag and drop markdown */
+  const onDragOver = useCallback((event) => {
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'copy';
+  }, []);
+
+  const onDrop = useCallback(
+    (event) => {
+      event.preventDefault();
+
+      const files = event.dataTransfer.files;
+      if (files && files.length > 0) {
+        const file = files[0];
+        if (file.name.endsWith('.md')) {
+          const position = screenToFlowPosition({
+            x: event.clientX,
+            y: event.clientY,
+          });
+
+          const id = `agentsmd-${Date.now()}`;
+          const newNode = {
+            id,
+            type: 'agentsMdNode',
+            position,
+            style: { width: NODE_WIDTH, height: NODE_HEIGHT },
+            data: {
+              nodeId: id,
+              type: 'agentsmd',
+              label: file.name,
+              title: file.name,
+              badge: 'AGENTS',
+              icon: '⬡',
+              status: 'idle',
+              fields: [{ label: "File Path", value: file.name }],
+            },
+          };
+
+          setNodes((nds) => nds.concat(newNode));
+        }
+      }
+    },
+    [screenToFlowPosition, setNodes]
+  );
+
   return (
-    <ReactFlow
+    <div style={{ width: "100%", height: "100%" }} onDragOver={onDragOver} onDrop={onDrop}>
+      <ReactFlow
       nodes={nodes}
       edges={edges}
       onNodesChange={onNodesChange}
@@ -519,6 +583,7 @@ function FlowCanvasInner() {
         </button>
       </Panel>
     </ReactFlow>
+    </div>
   );
 }
 
