@@ -1,16 +1,21 @@
-# Task 2: Canvas Node Integration Report
+# Task 2 Report: Backend API for Flows & Compilation
 
-## What was implemented
-- Updated `window.__flowAddNode` in `frontend/src/components/FlowCanvas.js` to accept both string tool IDs (e.g., `'skill'`, `'mcp'`) and complex object payloads (e.g., `{ type: 'skill', name: 'brainstorming', command: '...' }`).
-- Extracted `type` and `label` dynamic fields based on payload input.
-- Rendered nodes dynamically matching existing `TOOL_NODE_TEMPLATE` or fallbacks, with appropriate badges, icons, labels, and initial idle status.
+## Implemented
+- Updated `POST /api/registry` in `backend/routes/registry.js` to accept and persist `sourceUrl`.
+- Created `backend/routes/flows.js` containing:
+  - `GET /api/flows`: Retrieves all flow templates ordered by `updatedAt` descending.
+  - `POST /api/flows`: Creates a new flow template or updates an existing one if `id` is provided in the request body.
+  - `POST /api/flows/compile`: Validates `targetDirectory` and `templateId`, fetches the flow template and registry tools, extracts required tools based on node definitions, deduplicates them, constructs active flow manifest (`active.json`), and writes it to `<targetDirectory>/.agent-flows/active.json`.
+- Registered `flowsRouter` under `/api/flows` in `backend/index.js`.
 
-## Files changed
-- `frontend/src/components/FlowCanvas.js`
+## Files Changed
+- `backend/routes/registry.js` (Modified)
+- `backend/routes/flows.js` (Created)
+- `backend/index.js` (Modified)
 
-## Self-review findings
-- Verified `FlowNode` title rendering supports `{data.title || data.label}` seamlessly.
-- Backward compatibility maintained for string payloads from existing sidebar buttons.
+## Self-Review Findings
+- Node.js syntax check passed (`node --check`) for `backend/index.js`, `backend/routes/flows.js`, and `backend/routes/registry.js`.
+- All routes adhere to Express conventions and Prisma query structure matching Task 1 DB schema updates.
 
-## Verification
-- Verified Next.js build: `npm run build` completed cleanly with zero compilation errors.
+## Issues or Concerns
+- None.

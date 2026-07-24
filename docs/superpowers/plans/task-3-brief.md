@@ -1,87 +1,36 @@
-### Task 3: CLI Runner (agent-visual run)
+### Task 3: UI - Add `sourceUrl` to Modals
 
 **Files:**
-- Create: `cli/index.js`
-- Create: `cli/package.json`
+- Modify: `frontend/src/components/SkillModal.js`
+- Modify: `frontend/src/components/McpModal.js`
 
 **Interfaces:**
-- Produces: CLI binary executable `agent-visual` that connects to WS and sends dummy events.
+- Consumes: Updated `/api/registry` POST endpoint.
 
-- [ ] **Step 1: Setup CLI package**
-```bash
-mkdir cli
-cd cli
-npm init -y
-npm install socket.io-client axios
-```
+- [ ] **Step 1: Modify `SkillModal.js`**
 
-- [ ] **Step 2: Update `cli/package.json` bin field**
-Modify `cli/package.json` to include `"bin": { "agent-visual": "./index.js" }`.
+Add `const [sourceUrl, setSourceUrl] = useState("");` below `command` state.
+In `handleSave`, include `sourceUrl` in the POST body:
+`body: JSON.stringify({ name, command, type: "skill", sourceUrl })`
+And clear it after save: `setSourceUrl("");`.
 
-- [ ] **Step 3: Write `cli/index.js` (CLI Runner & Interceptor stub)**
+In the `tab === "add"` render block, add a new input field:
 ```javascript
-#!/usr/bin/env node
-const { io } = require('socket.io-client');
-const axios = require('axios');
-const path = require('path');
-
-const SERVER_URL = 'http://localhost:4000';
-const socket = io(SERVER_URL);
-
-async function main() {
-  const args = process.argv.slice(2);
-  const command = args[0];
-
-  if (command === 'run') {
-    const cwd = process.cwd();
-    const projectName = path.basename(cwd);
-    
-    console.log(`Starting Agent Visual in workspace: ${projectName}`);
-    
-    // Simulate Interceptor Hook fetching config
-    const { data: keys } = await axios.get(`${SERVER_URL}/api/keys`);
-    console.log(`Fetched ${keys.length} API Keys.`);
-
-    // Send start telemetry
-    socket.emit('agent_update', {
-      agent_id: '#MA',
-      status: 'running',
-      message: `Running agent in ${projectName}`,
-      timestamp: new Date().toISOString()
-    });
-
-    // Dummy task
-    setTimeout(() => {
-      socket.emit('agent_update', {
-        agent_id: '#MA',
-        status: 'done',
-        message: 'Task completed',
-        timestamp: new Date().toISOString()
-      });
-      console.log('Task complete. Exiting.');
-      process.exit(0);
-    }, 3000);
-  } else {
-    console.log("Usage: agent-visual run");
-    process.exit(1);
-  }
-}
-
-socket.on('connect', () => {
-  main().catch(err => {
-    console.error(err);
-    process.exit(1);
-  });
-});
+<div>
+  <label style={{ display: "block", marginBottom: 7, fontSize: 12, color: "#71717a", fontWeight: 600 }}>Source URL (GitHub Repo)</label>
+  <input placeholder="https://github.com/user/repo" value={sourceUrl} onChange={e => setSourceUrl(e.target.value)} style={{ width: "100%", padding: "10px 12px", background: "#09090b", color: "white", border: "1px solid #3f3f46", borderRadius: 8, fontSize: 13, boxSizing: "border-box" }} />
+</div>
 ```
 
-- [ ] **Step 4: Make executable and link**
-```bash
-cd cli && npm link
-```
+- [ ] **Step 2: Modify `McpModal.js`**
 
-- [ ] **Step 5: Commit**
+Repeat Step 1 entirely for `McpModal.js`, just change the placeholder to `"e.g. @modelcontextprotocol/server-sqlite"` and the label to `"Source Package / NPX"`.
+
+- [ ] **Step 3: Verify Compilation**
+Run `npm run build` in `frontend/`. Expected: success.
+
+- [ ] **Step 4: Commit**
 ```bash
-git add cli
-git commit -m "feat: create agent-visual cli runner with telemetry hook"
+git add frontend/src/components/SkillModal.js frontend/src/components/McpModal.js
+git commit -m "feat: add sourceUrl input to Registry modals"
 ```

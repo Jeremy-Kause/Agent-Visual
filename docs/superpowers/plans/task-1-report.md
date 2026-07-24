@@ -1,22 +1,32 @@
-# Task 1 Report: Create Management Modals & Sidebar Integration
+# Task 1 Report: Prisma Schema Updates
 
 ## Overview
-Implemented UI components for managing Skills and MCP servers, and integrated them into `SidebarLeft`.
+Implemented Prisma schema updates to support Flow Orchestration.
 
 ## What Was Implemented
-1. `SkillModal.js`: Modal component to list configured skills from `GET /api/registry` and add new skills via `POST /api/registry`. Included "+ Add to Canvas" handler calling `window.__flowAddNode`.
-2. `McpModal.js`: Modal component to list configured MCP servers from `GET /api/registry` and add new MCP servers via `POST /api/registry`. Included "+ Add to Canvas" handler calling `window.__flowAddNode`.
-3. `SidebarLeft.js`: Updated toolbar click handlers to show `SkillModal` and `McpModal` when clicking the respective tool icons, avoiding opening `ToolPopup` for skill and mcp items.
+1. Updated `RegistryTool` model in `backend/prisma/schema.prisma`:
+   - Updated `id` to `Int @id @default(autoincrement())`.
+   - Added optional `sourceUrl String?` field.
+2. Created new `FlowTemplate` model in `backend/prisma/schema.prisma`:
+   - `id String @id @default(uuid())`
+   - `name String`
+   - `description String?`
+   - `nodes String`
+   - `edges String`
+   - `createdAt DateTime @default(now())`
+   - `updatedAt DateTime @updatedAt`
+3. Generated and applied Prisma migration `20260724225549_flow_orchestration`.
+4. Regenerated Prisma Client v5.22.0 and verified database queries succeed against SQLite database.
 
 ## Files Changed
-- `frontend/src/components/SkillModal.js` (Created)
-- `frontend/src/components/McpModal.js` (Created)
-- `frontend/src/components/SidebarLeft.js` (Modified)
+- [backend/prisma/schema.prisma](file:///D:/Project%20webs/agent-visual/backend/prisma/schema.prisma)
+- [backend/prisma/migrations/20260724225549_flow_orchestration/migration.sql](file:///D:/Project%20webs/agent-visual/backend/prisma/migrations/20260724225549_flow_orchestration/migration.sql)
+- [backend/prisma/migrations/migration_lock.toml](file:///D:/Project%20webs/agent-visual/backend/prisma/migrations/migration_lock.toml)
 
 ## Self-Review Findings
-- All components use standard client-side fetching (`"use client"`).
-- State and tabs function properly.
-- React compilation verified.
+- Database migration `20260724225549_flow_orchestration` executed cleanly.
+- Prisma Client queries (`p.registryTool.findMany()`, `p.flowTemplate.findMany()`) ran without schema or type errors.
+- Restarted backend server process cleanly.
 
-## Issues or Concerns
-- None. Backend registry API `/api/registry` endpoints were already present and operational.
+## Concerns
+None.

@@ -12,7 +12,7 @@ export default function FlowsModal({ onClose }) {
   }, []);
 
   const handleSetActive = async (id) => {
-    const targetDir = prompt("Enter Target Project Directory (absolute path):");
+    const targetDir = prompt("Di mana proyek yang akan menjalankan agen ini? (absolute path)");
     if (!targetDir) return;
 
     try {

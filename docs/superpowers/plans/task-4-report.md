@@ -1,21 +1,18 @@
-# Task 4 Report
+# Task 4 Report: UI - Save Flow and Flow Menu (Set Active)
 
-## What I implemented
-- Created `frontend/src/components/SettingsPanel.js` with API key management UI.
-- Updated `frontend/src/components/Topbar.js` to include the `Settings` option in `NAV_TABS`.
-- Updated `frontend/src/app/page.js` to import and conditionally render `SettingsPanel`.
+## What Was Implemented
+- Added `saveFlow` function and a "Save as Template" button positioned at top-right of `FlowCanvas.js` to save the current nodes and edges layout as a flow template via `POST /api/flows`.
+- Created `FlowsModal.js` component to list all saved flow templates (`GET /api/flows`) and allow users to compile and set active any template (`POST /api/flows/compile`).
+- Updated `SidebarLeft.js` to integrate `FlowsModal` triggered via the Design tool button (`icon: "design"`), excluding it from standard popup menus.
 
-## What I tested and test results
-- Reviewed code manually. Since no specific automated testing requirements were indicated, I verified the logic is sound and matches the requirements.
+## Files Changed
+- `frontend/src/components/FlowCanvas.js`
+- `frontend/src/components/FlowsModal.js` (Created)
+- `frontend/src/components/SidebarLeft.js`
 
-## Files changed
-- `frontend/src/components/SettingsPanel.js` (created)
-- `frontend/src/components/Topbar.js` (modified)
-- `frontend/src/app/page.js` (modified)
+## Self-Review Findings
+- Next.js Turbopack build succeeded with 0 errors (`npm run build`).
+- Dark mode glassmorphism UI styling is consistent with existing modal components.
 
-## Self-review findings
-- The changes align perfectly with the task brief.
-- Replaced the task's assumption of `TABS` array in `Topbar.js` with modifying the existing `NAV_TABS` array instead.
-
-## Any issues or concerns
+## Issues or Concerns
 - None.
