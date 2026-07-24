@@ -1,0 +1,22 @@
+datasource db {
+  provider = "sqlite"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model ApiKey {
+  id        String   @id @default(uuid())
+  provider  String   @unique
+  key_value String
+  createdAt DateTime @default(now())
+}
+
+model RegistryTool {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  command   String
+  type      String   // "mcp" or "skill"
+  createdAt DateTime @default(now())
+}
