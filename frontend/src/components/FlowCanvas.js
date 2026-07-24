@@ -89,7 +89,7 @@ function FlowNode({ data, selected, type }) {
       }}>
         <span style={{ fontSize: 15, lineHeight: 1, flexShrink: 0 }}>{data.icon}</span>
         <span style={{ flex: 1, fontSize: 12, fontWeight: 600, color: "#fafafa", letterSpacing: "-0.2px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-          {data.title}
+          {data.title || data.label}
         </span>
         <span style={{ fontSize: 8, fontWeight: 700, color: s.accent, background: s.accentBg, padding: "2px 5px", borderRadius: 3, flexShrink: 0 }}>
           {data.badge}
@@ -342,23 +342,32 @@ function FlowCanvasInner() {
     setTimeout(() => fitView({ duration: 400 }), 50);
   }, [edges, fitView, setNodes]);
 
-  /* Add node from sidebar */
+  /* Add node from sidebar or modal */
   const addNode = useCallback(
-    (toolId) => {
-      const tmpl = TOOL_NODE_TEMPLATE[toolId];
-      if (!tmpl) return;
-      const newId = `#N${Date.now().toString().slice(-3)}`;
+    (payload) => {
+      let type = typeof payload === 'string' ? payload : payload.type;
+      let label = typeof payload === 'string' ? payload : payload.name;
+      const tmpl = TOOL_NODE_TEMPLATE[type];
+      const id = `${type}-${Date.now()}`;
+      const nodeType = tmpl ? tmpl.type : 'skillNode';
       const newNode = {
-        id: newId, type: tmpl.type, position: { x: 0, y: 0 },
-        data: { nodeId: newId, title: `New ${tmpl.badge}`, badge: tmpl.badge, icon: tmpl.icon, status: "idle", fields: tmpl.defaultFields },
+        id: id,
+        type: nodeType,
+        position: { x: Math.random() * 200 + 100, y: Math.random() * 200 + 100 },
+        data: {
+          nodeId: id,
+          type: type,
+          label: label,
+          title: label || (tmpl ? `New ${tmpl.badge}` : type),
+          badge: tmpl ? tmpl.badge : type?.toUpperCase(),
+          icon: tmpl ? tmpl.icon : "⚡",
+          status: "idle",
+          fields: tmpl ? tmpl.defaultFields : [],
+        },
       };
-      setNodes((nds) => {
-        const { nodes: ln } = getLayoutedElements([...nds, newNode], edges);
-        return ln;
-      });
-      setTimeout(() => fitView({ duration: 400 }), 80);
+      setNodes((nds) => nds.concat(newNode));
     },
-    [edges, fitView, setNodes]
+    [setNodes]
   );
 
   useEffect(() => { window.__flowAddNode = addNode; return () => { delete window.__flowAddNode; }; }, [addNode]);
