@@ -194,7 +194,7 @@ function ApiKeyModal({ onClose }) {
                 <select
                   value={provider}
                   onChange={e => setProvider(e.target.value)}
-                  style={{ width: "100%", padding: "10px 12px", background: "#09090b", color: "white", border: "1px solid #3f3f46", borderRadius: 8, fontSize: 13, outline: "none", cursor: "pointer" }}
+                  style={{ width: "100%", padding: "10px 12px", background: "#09090b", color: "white", border: "1px solid #3f3f46", borderRadius: 8, fontSize: 13, outline: "none", cursor: "pointer", boxSizing: "border-box" }}
                 >
                   {PROVIDERS.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
                 </select>

@@ -79,12 +79,13 @@ function FlowNode({ data, selected, type }) {
 
       {/* Header — icon + title + badge */}
       <div style={{
-        flex: 1,
+        height: 28,
         display: "flex",
         alignItems: "center",
         gap: 8,
         padding: "0 12px",
         background: isRunning ? `linear-gradient(90deg, ${s.accentBg}, transparent)` : "transparent",
+        borderBottom: "1px solid rgba(255,255,255,0.04)",
         transition: "background 0.4s",
       }}>
         <span style={{ fontSize: 15, lineHeight: 1, flexShrink: 0 }}>{data.icon}</span>
@@ -94,6 +95,16 @@ function FlowNode({ data, selected, type }) {
         <span style={{ fontSize: 8, fontWeight: 700, color: s.accent, background: s.accentBg, padding: "2px 5px", borderRadius: 3, flexShrink: 0 }}>
           {data.badge}
         </span>
+      </div>
+
+      {/* Middle Content */}
+      <div style={{ flex: 1, padding: "4px 12px", display: "flex", flexDirection: "column", gap: 4, justifyContent: "center" }}>
+        {(data.fields || []).slice(0, 2).map((f, i) => (
+          <div key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <span style={{ fontSize: 9, color: "#71717a", textTransform: "uppercase" }}>{f.label}</span>
+            <span style={{ fontSize: 10, color: "#d4d4d8", fontFamily: "monospace", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: 90 }}>{f.value}</span>
+          </div>
+        ))}
       </div>
 
       {/* Status bar — bottom */}
@@ -213,12 +224,12 @@ const { nodes: INIT_NODES, edges: INIT_EDGES } = getLayoutedElements(SIM_NODES_R
    TOOL → NODE TEMPLATE (for sidebar add-node)
 ───────────────────────────────────────────── */
 const TOOL_NODE_TEMPLATE = {
-  "sub-agent": { type: "subAgentNode", icon: "⊛", badge: "SUB-AGENT", defaultFields: [{ label: "Role", value: "General" }, { label: "Model", value: "gemini-flash" }] },
-  skill:       { type: "skillNode",    icon: "⚡", badge: "SKILL",     defaultFields: [{ label: "Input", value: "string" }, { label: "Output", value: "string" }] },
-  mcp:         { type: "mcpNode",      icon: "⊟", badge: "MCP",       defaultFields: [{ label: "Server", value: "localhost" }, { label: "Port", value: "8080" }] },
-  api:         { type: "apiNode",      icon: "⊕", badge: "API",       defaultFields: [{ label: "Endpoint", value: "https://api.example.com" }, { label: "Auth", value: "Bearer" }] },
+  "sub-agent": { type: "subAgentNode", icon: "⊛", badge: "SUB-AGENT", defaultFields: [{ label: "Role", value: "General Tasks" }] },
+  skill:       { type: "skillNode",    icon: "⚡", badge: "SKILL",     defaultFields: [{ label: "Command", value: "run" }] },
+  mcp:         { type: "mcpNode",      icon: "⊟", badge: "MCP",       defaultFields: [{ label: "Server", value: "local" }] },
+  api:         { type: "apiNode",      icon: "⊕", badge: "API",       defaultFields: [{ label: "Endpoint", value: "api.example.com" }] },
   design:      { type: "designNode",   icon: "◻", badge: "DESIGN",    defaultFields: [{ label: "File", value: "design.md" }] },
-  persona:     { type: "personaNode",  icon: "◎", badge: "PERSONA",   defaultFields: [{ label: "Role", value: "Assistant" }] },
+  persona:     { type: "personaNode",  icon: "◎", badge: "PERSONA",   defaultFields: [{ label: "Desc", value: "Helpful AI" }] },
   agentsmd:    { type: "agentsMdNode", icon: "⬡", badge: "AGENTS",    defaultFields: [{ label: "File", value: "AGENTS.md" }] },
 };
 
@@ -350,6 +361,16 @@ function FlowCanvasInner() {
       const tmpl = TOOL_NODE_TEMPLATE[type];
       const id = `${type}-${Date.now()}`;
       const nodeType = tmpl ? tmpl.type : 'skillNode';
+
+      let fields = tmpl ? tmpl.defaultFields : [];
+      if (typeof payload === 'object' && payload !== null) {
+        if (type === "skill") {
+          fields = [{ label: "Command", value: payload.command || "N/A" }];
+        } else if (type === "mcp") {
+          fields = [{ label: "Server", value: payload.command || "N/A" }];
+        }
+      }
+
       const newNode = {
         id: id,
         type: nodeType,
@@ -363,7 +384,7 @@ function FlowCanvasInner() {
           badge: tmpl ? tmpl.badge : type?.toUpperCase(),
           icon: tmpl ? tmpl.icon : "⚡",
           status: "idle",
-          fields: tmpl ? tmpl.defaultFields : [],
+          fields: fields,
         },
       };
       setNodes((nds) => nds.concat(newNode));

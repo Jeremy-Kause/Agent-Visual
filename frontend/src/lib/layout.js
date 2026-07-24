@@ -2,7 +2,7 @@ import dagre from "@dagrejs/dagre";
 
 // Ukuran node FIXED — tidak boleh berubah
 export const NODE_WIDTH  = 172;
-export const NODE_HEIGHT = 76;
+export const NODE_HEIGHT = 98;
 
 export function getLayoutedElements(nodes, edges, direction = "LR") {
   const dagreGraph = new dagre.graphlib.Graph();
