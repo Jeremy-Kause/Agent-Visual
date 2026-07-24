@@ -6,6 +6,7 @@ export default function SkillModal({ onClose }) {
   const [tab, setTab] = useState("list");
   const [name, setName] = useState("");
   const [command, setCommand] = useState("");
+  const [sourceUrl, setSourceUrl] = useState("");
   const [saving, setSaving] = useState(false);
 
   const fetchSkills = async () => {
@@ -26,11 +27,12 @@ export default function SkillModal({ onClose }) {
     await fetch("http://localhost:4000/api/registry", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, command, type: "skill" })
+      body: JSON.stringify({ name, command, type: "skill", sourceUrl })
     });
     setSaving(false);
     setName("");
     setCommand("");
+    setSourceUrl("");
     setTab("list");
     fetchSkills();
   };
@@ -108,6 +110,10 @@ export default function SkillModal({ onClose }) {
               <div>
                 <label style={{ display: "block", marginBottom: 7, fontSize: 12, color: "#71717a", fontWeight: 600 }}>Command / Path</label>
                 <input placeholder="superpowers:brainstorming" value={command} onChange={e => setCommand(e.target.value)} style={{ width: "100%", padding: "10px 12px", background: "#09090b", color: "white", border: "1px solid #3f3f46", borderRadius: 8, fontSize: 13, boxSizing: "border-box" }} />
+              </div>
+              <div>
+                <label style={{ display: "block", marginBottom: 7, fontSize: 12, color: "#71717a", fontWeight: 600 }}>Source URL (GitHub Repo)</label>
+                <input placeholder="https://github.com/user/repo" value={sourceUrl} onChange={e => setSourceUrl(e.target.value)} style={{ width: "100%", padding: "10px 12px", background: "#09090b", color: "white", border: "1px solid #3f3f46", borderRadius: 8, fontSize: 13, boxSizing: "border-box" }} />
               </div>
               <button onClick={handleSave} disabled={saving} style={{ padding: "11px 0", background: "#f8fafc", color: "#09090b", border: "none", borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: "pointer" }}>
                 {saving ? "Saving..." : "Save Skill"}
