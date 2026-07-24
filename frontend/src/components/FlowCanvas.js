@@ -1,0 +1,470 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  ReactFlow,
+  useNodesState,
+  useEdgesState,
+  addEdge,
+  Background,
+  Controls,
+  MiniMap,
+  BackgroundVariant,
+  Handle,
+  Position,
+  useReactFlow,
+  ReactFlowProvider,
+  Panel,
+} from "@xyflow/react";
+import "@xyflow/react/dist/style.css";
+import { useSocket } from "../context/SocketContext";
+import { getLayoutedElements } from "../lib/layout";
+
+/* ─────────────────────────────────────────────
+   VISUAL CONFIG PER NODE TYPE
+───────────────────────────────────────────── */
+const NODE_STYLE = {
+  agentNode:    { accent: "#3b82f6", accentBg: "rgba(59,130,246,0.1)",  border: "rgba(59,130,246,0.35)" },
+  subAgentNode: { accent: "#818cf8", accentBg: "rgba(129,140,248,0.1)", border: "rgba(129,140,248,0.35)" },
+  skillNode:    { accent: "#a1a1aa", accentBg: "rgba(255,255,255,0.06)", border: "rgba(255,255,255,0.1)"  },
+  mcpNode:      { accent: "#c084fc", accentBg: "rgba(192,132,252,0.1)", border: "rgba(192,132,252,0.3)" },
+  apiNode:      { accent: "#34d399", accentBg: "rgba(52,211,153,0.1)",  border: "rgba(52,211,153,0.3)"  },
+  designNode:   { accent: "#fb923c", accentBg: "rgba(251,146,60,0.1)",  border: "rgba(251,146,60,0.3)"  },
+  personaNode:  { accent: "#f472b6", accentBg: "rgba(244,114,182,0.1)", border: "rgba(244,114,182,0.3)" },
+  agentsMdNode: { accent: "#a78bfa", accentBg: "rgba(167,139,250,0.1)", border: "rgba(167,139,250,0.3)" },
+};
+
+const STATUS_COLOR = {
+  running: "#22c55e",
+  idle:    "#52525b",
+  waiting: "#eab308",
+  error:   "#ef4444",
+};
+
+/* ─────────────────────────────────────────────
+   STATUS CONFIG
+───────────────────────────────────────────── */
+const STATUS_CONFIG = {
+  idle:    { color: "#3f3f46", label: "Standby",     glow: false, pulse: false },
+  running: { color: "#22c55e", label: "Processing",  glow: true,  pulse: true  },
+  waiting: { color: "#eab308", label: "Waiting",     glow: false, pulse: true  },
+  done:    { color: "#3b82f6", label: "Selesai",     glow: false, pulse: false },
+  error:   { color: "#ef4444", label: "Error",       glow: true,  pulse: false },
+};
+
+/* ─────────────────────────────────────────────
+   GENERIC NODE COMPONENT — compact, fixed size
+───────────────────────────────────────────── */
+function FlowNode({ data, selected, type }) {
+  const s   = NODE_STYLE[type] || NODE_STYLE.skillNode;
+  const st  = STATUS_CONFIG[data.status] || STATUS_CONFIG.idle;
+  const isRunning = data.status === "running";
+  const isDone    = data.status === "done";
+
+  return (
+    <div style={{
+      width: "100%", height: "100%",
+      background: "#09090b",
+      border: `1px solid ${selected ? s.accent : isDone ? `${s.accent}66` : s.border}`,
+      borderRadius: 10,
+      boxShadow: isRunning ? `0 0 0 2px ${s.accentBg}, 0 6px 20px rgba(0,0,0,0.7)` : "0 2px 8px rgba(0,0,0,0.5)",
+      fontFamily: "Inter, sans-serif",
+      overflow: "hidden",
+      display: "flex",
+      flexDirection: "column",
+      transition: "border-color 0.2s, box-shadow 0.3s",
+    }}>
+      <Handle type="target" position={Position.Left}
+        style={{ background: s.accent, width: 7, height: 7, border: "1.5px solid #09090b" }} />
+
+      {/* Header — icon + title + badge */}
+      <div style={{
+        flex: 1,
+        display: "flex",
+        alignItems: "center",
+        gap: 8,
+        padding: "0 12px",
+        background: isRunning ? `linear-gradient(90deg, ${s.accentBg}, transparent)` : "transparent",
+        transition: "background 0.4s",
+      }}>
+        <span style={{ fontSize: 15, lineHeight: 1, flexShrink: 0 }}>{data.icon}</span>
+        <span style={{ flex: 1, fontSize: 12, fontWeight: 600, color: "#fafafa", letterSpacing: "-0.2px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+          {data.title}
+        </span>
+        <span style={{ fontSize: 8, fontWeight: 700, color: s.accent, background: s.accentBg, padding: "2px 5px", borderRadius: 3, flexShrink: 0 }}>
+          {data.badge}
+        </span>
+      </div>
+
+      {/* Status bar — bottom */}
+      <div style={{
+        height: 28,
+        display: "flex",
+        alignItems: "center",
+        gap: 6,
+        padding: "0 12px",
+        borderTop: "1px solid rgba(255,255,255,0.04)",
+        background: isDone ? `${s.accentBg}` : "rgba(255,255,255,0.015)",
+        transition: "background 0.3s",
+      }}>
+        {/* Status dot */}
+        <div style={{
+          width: 6, height: 6, borderRadius: "50%",
+          background: st.color,
+          flexShrink: 0,
+          boxShadow: st.glow ? `0 0 6px ${st.color}` : "none",
+          animation: st.pulse ? "node-pulse 1.4s ease infinite" : "none",
+        }} />
+        <span style={{ fontSize: 10, color: isDone ? s.accent : "#71717a", fontWeight: isDone ? 600 : 400 }}>
+          {st.label}
+        </span>
+
+        {/* Done checkmark */}
+        {isDone && (
+          <svg style={{ marginLeft: "auto", color: s.accent }} width="11" height="11" viewBox="0 0 24 24"
+            fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <polyline points="20 6 9 17 4 12"/>
+          </svg>
+        )}
+      </div>
+
+      <Handle type="source" position={Position.Right}
+        style={{ background: s.accent, width: 7, height: 7, border: "1.5px solid #09090b" }} />
+
+      <style>{`@keyframes node-pulse { 0%,100%{opacity:1} 50%{opacity:0.35} }`}</style>
+    </div>
+  );
+}
+
+/* ─────────────────────────────────────────────
+   NODE TYPE MAP (outside component for perf)
+───────────────────────────────────────────── */
+const nodeTypes = {
+  agentNode:    (p) => <FlowNode {...p} type="agentNode" />,
+  subAgentNode: (p) => <FlowNode {...p} type="subAgentNode" />,
+  skillNode:    (p) => <FlowNode {...p} type="skillNode" />,
+  mcpNode:      (p) => <FlowNode {...p} type="mcpNode" />,
+  apiNode:      (p) => <FlowNode {...p} type="apiNode" />,
+  designNode:   (p) => <FlowNode {...p} type="designNode" />,
+  personaNode:  (p) => <FlowNode {...p} type="personaNode" />,
+  agentsMdNode: (p) => <FlowNode {...p} type="agentsMdNode" />,
+};
+
+/* ─────────────────────────────────────────────
+   SIMULATION GRAPH — Node & Edge definitions
+───────────────────────────────────────────── */
+const SIM_NODES_RAW = [
+  {
+    id: "#MA",
+    type: "agentNode",
+    data: { nodeId: "#MA", title: "Main Agent", badge: "AGENT", icon: "◈", status: "idle",
+      fields: [{ label: "Model", value: "gemini-2.5-pro" }, { label: "Memory", value: "enabled" }] },
+  },
+  {
+    id: "#SA1",
+    type: "subAgentNode",
+    data: { nodeId: "#SA1", title: "Web Researcher", badge: "SUB-AGENT", icon: "⊛", status: "idle",
+      fields: [{ label: "Role", value: "Research" }, { label: "Model", value: "gemini-flash" }] },
+  },
+  {
+    id: "#SA2",
+    type: "subAgentNode",
+    data: { nodeId: "#SA2", title: "Code Generator", badge: "SUB-AGENT", icon: "⊞", status: "idle",
+      fields: [{ label: "Role", value: "Coding" }, { label: "Model", value: "gemini-flash" }] },
+  },
+  {
+    id: "#SK1",
+    type: "skillNode",
+    data: { nodeId: "#SK1", title: "Web Search", badge: "SKILL", icon: "⌕", status: "idle",
+      fields: [{ label: "Provider", value: "Tavily" }, { label: "Max Results", value: "14" }] },
+  },
+  {
+    id: "#SK2",
+    type: "skillNode",
+    data: { nodeId: "#SK2", title: "Code Executor", badge: "SKILL", icon: "▷", status: "idle",
+      fields: [{ label: "Runtime", value: "Node.js" }, { label: "Timeout", value: "30s" }] },
+  },
+  {
+    id: "#MCP1",
+    type: "mcpNode",
+    data: { nodeId: "#MCP1", title: "Context7", badge: "MCP", icon: "⊟", status: "idle",
+      fields: [{ label: "Type", value: "Documentation" }, { label: "Source", value: "context7.com" }] },
+  },
+  {
+    id: "#API1",
+    type: "apiNode",
+    data: { nodeId: "#API1", title: "GitHub API", badge: "API", icon: "⊕", status: "idle",
+      fields: [{ label: "Endpoint", value: "api.github.com" }, { label: "Auth", value: "Bearer" }] },
+  },
+];
+
+const SIM_EDGES_RAW = [
+  { id: "e-ma-sa1",  source: "#MA",  target: "#SA1", animated: false, style: { stroke: "rgba(129,140,248,0.5)", strokeWidth: 1.5 } },
+  { id: "e-ma-sa2",  source: "#MA",  target: "#SA2", animated: false, style: { stroke: "rgba(129,140,248,0.5)", strokeWidth: 1.5 } },
+  { id: "e-sa1-sk1", source: "#SA1", target: "#SK1", style: { stroke: "rgba(255,255,255,0.1)", strokeWidth: 1.5 } },
+  { id: "e-sa2-sk2", source: "#SA2", target: "#SK2", style: { stroke: "rgba(255,255,255,0.1)", strokeWidth: 1.5 } },
+  { id: "e-sa2-mc1", source: "#SA2", target: "#MCP1", style: { stroke: "rgba(192,132,252,0.25)", strokeWidth: 1.5 } },
+  { id: "e-sa2-api", source: "#SA2", target: "#API1", style: { stroke: "rgba(52,211,153,0.25)", strokeWidth: 1.5 } },
+];
+
+const { nodes: INIT_NODES, edges: INIT_EDGES } = getLayoutedElements(SIM_NODES_RAW, SIM_EDGES_RAW);
+
+/* ─────────────────────────────────────────────
+   TOOL → NODE TEMPLATE (for sidebar add-node)
+───────────────────────────────────────────── */
+const TOOL_NODE_TEMPLATE = {
+  "sub-agent": { type: "subAgentNode", icon: "⊛", badge: "SUB-AGENT", defaultFields: [{ label: "Role", value: "General" }, { label: "Model", value: "gemini-flash" }] },
+  skill:       { type: "skillNode",    icon: "⚡", badge: "SKILL",     defaultFields: [{ label: "Input", value: "string" }, { label: "Output", value: "string" }] },
+  mcp:         { type: "mcpNode",      icon: "⊟", badge: "MCP",       defaultFields: [{ label: "Server", value: "localhost" }, { label: "Port", value: "8080" }] },
+  api:         { type: "apiNode",      icon: "⊕", badge: "API",       defaultFields: [{ label: "Endpoint", value: "https://api.example.com" }, { label: "Auth", value: "Bearer" }] },
+  design:      { type: "designNode",   icon: "◻", badge: "DESIGN",    defaultFields: [{ label: "File", value: "design.md" }] },
+  persona:     { type: "personaNode",  icon: "◎", badge: "PERSONA",   defaultFields: [{ label: "Role", value: "Assistant" }] },
+  agentsmd:    { type: "agentsMdNode", icon: "⬡", badge: "AGENTS",    defaultFields: [{ label: "File", value: "AGENTS.md" }] },
+};
+
+/* ─────────────────────────────────────────────
+   START PANEL COMPONENT
+───────────────────────────────────────────── */
+function StartPanel({ onStart, simRunning }) {
+  const inputRef = useRef(null);
+
+  const handleStart = () => {
+    const prompt = inputRef.current?.value?.trim();
+    if (!prompt) { inputRef.current?.focus(); return; }
+    onStart(prompt);
+  };
+
+  return (
+    <div style={{
+      background: "rgba(9,9,11,0.92)",
+      border: "1px solid rgba(255,255,255,0.1)",
+      borderRadius: 12,
+      padding: "12px 14px",
+      display: "flex",
+      alignItems: "center",
+      gap: 8,
+      backdropFilter: "blur(16px)",
+      boxShadow: "0 8px 32px rgba(0,0,0,0.5)",
+      minWidth: 420,
+    }}>
+      {/* Prompt icon */}
+      <div style={{ color: "#52525b", flexShrink: 0 }}>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/>
+        </svg>
+      </div>
+
+      {/* Prompt input */}
+      <input
+        ref={inputRef}
+        type="text"
+        placeholder="Masukkan prompt untuk agent..."
+        defaultValue="Buat aplikasi React dengan autentikasi"
+        disabled={simRunning}
+        onKeyDown={(e) => e.key === "Enter" && handleStart()}
+        style={{
+          flex: 1,
+          background: "transparent",
+          border: "none",
+          outline: "none",
+          color: "#fafafa",
+          fontSize: 12,
+          fontFamily: "Inter, sans-serif",
+          opacity: simRunning ? 0.5 : 1,
+        }}
+      />
+
+      {/* Start button */}
+      <button
+        id="btn-start-simulation"
+        onClick={handleStart}
+        disabled={simRunning}
+        style={{
+          background: simRunning ? "rgba(255,255,255,0.06)" : "#3b82f6",
+          border: "none",
+          borderRadius: 7,
+          padding: "6px 14px",
+          color: simRunning ? "#71717a" : "#fff",
+          fontSize: 12,
+          fontWeight: 600,
+          fontFamily: "Inter, sans-serif",
+          cursor: simRunning ? "not-allowed" : "pointer",
+          display: "flex",
+          alignItems: "center",
+          gap: 6,
+          transition: "all 0.2s",
+          flexShrink: 0,
+        }}
+      >
+        {simRunning ? (
+          <>
+            <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#22c55e",
+              display: "inline-block", animation: "pulse 1.2s infinite" }} />
+            Running...
+          </>
+        ) : (
+          <>
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor">
+              <polygon points="5 3 19 12 5 21 5 3"/>
+            </svg>
+            Run
+          </>
+        )}
+      </button>
+
+      <style>{`@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }`}</style>
+    </div>
+  );
+}
+
+/* ─────────────────────────────────────────────
+   INNER CANVAS
+───────────────────────────────────────────── */
+function FlowCanvasInner() {
+  const [nodes, setNodes, onNodesChange] = useNodesState(INIT_NODES);
+  const [edges, setEdges, onEdgesChange] = useEdgesState(INIT_EDGES);
+  const [simRunning, setSimRunning] = useState(false);
+  const { fitView } = useReactFlow();
+  const { socket } = useSocket();
+
+  /* Connect edges by dragging */
+  const onConnect = useCallback(
+    (params) => setEdges((eds) => addEdge({ ...params, style: { stroke: "rgba(255,255,255,0.12)", strokeWidth: 1.5 } }, eds)),
+    [setEdges]
+  );
+
+  /* Auto-layout */
+  const applyLayout = useCallback(() => {
+    setNodes((nds) => {
+      const { nodes: ln } = getLayoutedElements(nds, edges);
+      return ln;
+    });
+    setTimeout(() => fitView({ duration: 400 }), 50);
+  }, [edges, fitView, setNodes]);
+
+  /* Add node from sidebar */
+  const addNode = useCallback(
+    (toolId) => {
+      const tmpl = TOOL_NODE_TEMPLATE[toolId];
+      if (!tmpl) return;
+      const newId = `#N${Date.now().toString().slice(-3)}`;
+      const newNode = {
+        id: newId, type: tmpl.type, position: { x: 0, y: 0 },
+        data: { nodeId: newId, title: `New ${tmpl.badge}`, badge: tmpl.badge, icon: tmpl.icon, status: "idle", fields: tmpl.defaultFields },
+      };
+      setNodes((nds) => {
+        const { nodes: ln } = getLayoutedElements([...nds, newNode], edges);
+        return ln;
+      });
+      setTimeout(() => fitView({ duration: 400 }), 80);
+    },
+    [edges, fitView, setNodes]
+  );
+
+  useEffect(() => { window.__flowAddNode = addNode; return () => { delete window.__flowAddNode; }; }, [addNode]);
+
+  /* WebSocket: live status updates */
+  useEffect(() => {
+    if (!socket) return;
+    socket.on("agent_update", (data) => {
+      setNodes((nds) =>
+        nds.map((n) =>
+          n.id === data.agent_id
+            ? { ...n, data: { ...n.data, status: data.status, lastMessage: data.message } }
+            : n
+        )
+      );
+    });
+    return () => socket.off("agent_update");
+  }, [socket, setNodes]);
+
+  /* WebSocket: listen for sim_done to reset button */
+  useEffect(() => {
+    if (!socket) return;
+    const checkDone = (data) => {
+      if (data.agent_id === "#MA" && data.status === "idle") {
+        setTimeout(() => setSimRunning(false), 500);
+      }
+    };
+    socket.on("agent_update", checkDone);
+    return () => socket.off("agent_update", checkDone);
+  }, [socket]);
+
+  /* Start simulation */
+  const handleStartSim = async (prompt) => {
+    setSimRunning(true);
+    try {
+      await fetch("http://localhost:4000/api/simulation/start", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt }),
+      });
+    } catch {
+      setSimRunning(false);
+    }
+  };
+
+  return (
+    <ReactFlow
+      nodes={nodes}
+      edges={edges}
+      onNodesChange={onNodesChange}
+      onEdgesChange={onEdgesChange}
+      onConnect={onConnect}
+      nodeTypes={nodeTypes}
+      fitView
+      proOptions={{ hideAttribution: true }}
+      style={{ background: "#000000" }}
+    >
+      <Background variant={BackgroundVariant.Dots} gap={24} size={1} color="rgba(255,255,255,0.05)" />
+      <Controls style={{ background: "rgba(9,9,11,0.9)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 8, boxShadow: "none" }} />
+      <MiniMap
+        style={{ background: "rgba(9,9,11,0.9)", border: "1px solid rgba(255,255,255,0.08)" }}
+        nodeColor={(n) => NODE_STYLE[n.type]?.accent || "#71717a"}
+        maskColor="rgba(0,0,0,0.35)"
+      />
+
+      {/* Start simulation panel — bottom center */}
+      <Panel position="bottom-center" style={{ marginBottom: 20 }}>
+        <StartPanel onStart={handleStartSim} simRunning={simRunning} />
+      </Panel>
+
+      {/* Auto-layout button — top right */}
+      <Panel position="top-right">
+        <button
+          onClick={applyLayout}
+          style={{
+            background: "rgba(9,9,11,0.9)",
+            border: "1px solid rgba(255,255,255,0.1)",
+            borderRadius: 7, padding: "6px 12px",
+            color: "#a1a1aa", fontSize: 11, fontFamily: "Inter, sans-serif",
+            fontWeight: 500, cursor: "pointer",
+            display: "flex", alignItems: "center", gap: 6,
+            backdropFilter: "blur(12px)",
+          }}
+        >
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <line x1="21" y1="10" x2="3" y2="10"/><line x1="21" y1="6" x2="3" y2="6"/>
+            <line x1="21" y1="14" x2="3" y2="14"/><line x1="21" y1="18" x2="3" y2="18"/>
+          </svg>
+          Auto Layout
+        </button>
+      </Panel>
+    </ReactFlow>
+  );
+}
+
+
+
+/* ─────────────────────────────────────────────
+   EXPORTED WRAPPER
+───────────────────────────────────────────── */
+export default function FlowCanvas() {
+  return (
+    <div style={{ position: "fixed", top: 52, left: 68, right: 0, bottom: 0 }}>
+      <ReactFlowProvider>
+        <FlowCanvasInner />
+      </ReactFlowProvider>
+    </div>
+  );
+}
