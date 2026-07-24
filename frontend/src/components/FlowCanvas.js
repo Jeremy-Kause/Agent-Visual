@@ -18,7 +18,7 @@ import {
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import { useSocket } from "../context/SocketContext";
-import { getLayoutedElements } from "../lib/layout";
+import { getLayoutedElements, NODE_WIDTH, NODE_HEIGHT } from "../lib/layout";
 
 /* ─────────────────────────────────────────────
    VISUAL CONFIG PER NODE TYPE
@@ -345,8 +345,8 @@ function FlowCanvasInner() {
   /* Add node from sidebar or modal */
   const addNode = useCallback(
     (payload) => {
-      let type = typeof payload === 'string' ? payload : payload.type;
-      let label = typeof payload === 'string' ? payload : payload.name;
+      let type = (typeof payload === 'string' ? payload : payload?.type) || 'skill';
+      let label = typeof payload === 'string' ? payload : (payload?.name || payload?.label);
       const tmpl = TOOL_NODE_TEMPLATE[type];
       const id = `${type}-${Date.now()}`;
       const nodeType = tmpl ? tmpl.type : 'skillNode';
@@ -354,6 +354,7 @@ function FlowCanvasInner() {
         id: id,
         type: nodeType,
         position: { x: Math.random() * 200 + 100, y: Math.random() * 200 + 100 },
+        style: { width: NODE_WIDTH, height: NODE_HEIGHT },
         data: {
           nodeId: id,
           type: type,
