@@ -62,6 +62,7 @@ function FlowNode({ id, data, selected, type }) {
   const isRunning = data.status === "running";
   const isDone    = data.status === "done";
   const { deleteElements } = useReactFlow();
+  const [isExpanded, setIsExpanded] = useState(false);
 
   return (
     <>
@@ -75,7 +76,7 @@ function FlowNode({ id, data, selected, type }) {
         </button>
       </NodeToolbar>
       <div style={{
-        width: "100%", height: "100%",
+        width: "100%", minHeight: "98px",
         background: "#09090b",
         border: `1px solid ${selected ? s.accent : isDone ? `${s.accent}66` : s.border}`,
         borderRadius: 10,
@@ -107,6 +108,12 @@ function FlowNode({ id, data, selected, type }) {
         <span style={{ fontSize: 8, fontWeight: 700, color: s.accent, background: s.accentBg, padding: "2px 5px", borderRadius: 3, flexShrink: 0 }}>
           {data.badge}
         </span>
+        <button 
+          onClick={(e) => { e.stopPropagation(); setIsExpanded(!isExpanded); }}
+          style={{ background: 'transparent', border: 'none', color: '#fff', cursor: 'pointer', padding: '0 4px' }}
+        >
+          {isExpanded ? '⌃' : '⌄'}
+        </button>
       </div>
 
       {/* Middle Content */}
@@ -150,6 +157,44 @@ function FlowNode({ id, data, selected, type }) {
           </svg>
         )}
       </div>
+
+      {/* Expanded Content */}
+      {isExpanded && (
+        <div style={{
+          padding: "8px 12px",
+          borderTop: "1px solid rgba(255,255,255,0.04)",
+          background: "rgba(0,0,0,0.2)",
+          flex: 1,
+          display: "flex",
+          flexDirection: "column",
+          gap: "8px"
+        }} className="nodrag">
+          {type === 'skillNode' && (
+            <div>
+              <label style={{ fontSize: 9, color: "#a1a1aa", display: "block", marginBottom: 4 }}>Command</label>
+              <input 
+                type="text" 
+                placeholder="e.g. brainstorming" 
+                defaultValue={data.command || ""}
+                onChange={(e) => { data.command = e.target.value; }}
+                style={{ width: "100%", background: "#18181b", border: "1px solid #3f3f46", color: "#fafafa", fontSize: 10, padding: "4px 6px", borderRadius: 4 }}
+              />
+            </div>
+          )}
+          {(type === 'agentNode' || type === 'subAgentNode') && (
+            <div>
+              <label style={{ fontSize: 9, color: "#818cf8", display: "block", marginBottom: 4 }}>Context Limit</label>
+              <input 
+                type="number" 
+                placeholder="10000" 
+                defaultValue={data.contextLimit || ""}
+                onChange={(e) => { data.contextLimit = e.target.value; }}
+                style={{ width: "100%", background: "#18181b", border: "1px solid #3f3f46", color: "#fafafa", fontSize: 10, padding: "4px 6px", borderRadius: 4 }}
+              />
+            </div>
+          )}
+        </div>
+      )}
 
       <Handle type="source" position={Position.Right}
         style={{ background: s.accent, width: 7, height: 7, border: "1.5px solid #09090b" }} />
