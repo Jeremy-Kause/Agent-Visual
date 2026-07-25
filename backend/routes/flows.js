@@ -2,8 +2,24 @@ const express = require('express');
 const fs = require('fs');
 const path = require('path');
 const { PrismaClient } = require('@prisma/client');
+const { exec } = require('child_process');
+const util = require('util');
+const execAsync = util.promisify(exec);
+
 const router = express.Router();
 const prisma = new PrismaClient();
+
+async function getLatestCommitHash(repoUrl) {
+  try {
+    // Use git ls-remote to get the HEAD hash without cloning
+    const { stdout } = await execAsync(`git ls-remote ${repoUrl} HEAD`);
+    if (!stdout) return null;
+    return stdout.split('\t')[0].trim();
+  } catch (e) {
+    console.error('Failed to resolve git hash for', repoUrl, e.message);
+    return null; // fallback gracefully
+  }
+}
 
 // Get all flow templates
 router.get('/', async (req, res) => {
@@ -43,20 +59,30 @@ router.post('/compile', async (req, res) => {
     
     // Extract required tools based on nodes
     const requiredTools = [];
-    parsedNodes.forEach(node => {
+    for (const node of parsedNodes) {
       if (node.type === 'skillNode' || node.type === 'mcpNode' || node.data?.type === 'skill' || node.data?.type === 'mcp') {
         const toolName = node.data?.label || node.data?.title;
         const dbTool = toolsDb.find(t => t.name === toolName);
         if (dbTool) {
-          requiredTools.push({
+          const toolData = {
             type: dbTool.type,
             name: dbTool.name,
             command: dbTool.command,
             sourceUrl: dbTool.sourceUrl || ""
-          });
+          };
+          
+          // Resolve commit hash if it's a Git URL
+          if (dbTool.sourceUrl && dbTool.sourceUrl.startsWith('http')) {
+            const hash = await getLatestCommitHash(dbTool.sourceUrl);
+            if (hash) {
+              toolData.commitHash = hash;
+            }
+          }
+          
+          requiredTools.push(toolData);
         }
       }
-    });
+    }
 
     // Deduplicate tools
     const uniqueTools = Array.from(new Map(requiredTools.map(t => [t.name, t])).values());
