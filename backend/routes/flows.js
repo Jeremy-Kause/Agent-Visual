@@ -87,6 +87,39 @@ router.post('/compile', async (req, res) => {
     // Deduplicate tools
     const uniqueTools = Array.from(new Map(requiredTools.map(t => [t.name, t])).values());
 
+    const parsedEdges = JSON.parse(flow.edges || '[]');
+    
+    // Create a map of node connections
+    const nodeConnections = {}; // targetId -> array of source Nodes
+    for (const edge of parsedEdges) {
+      if (!nodeConnections[edge.target]) {
+        nodeConnections[edge.target] = [];
+      }
+      const sourceNode = parsedNodes.find(n => n.id === edge.source);
+      if (sourceNode) {
+        nodeConnections[edge.target].push(sourceNode);
+      }
+    }
+
+    const enrichedNodes = parsedNodes.map(node => {
+      const enriched = { ...node };
+      
+      // If it's an agent, attach modifiers
+      if (node.type === 'agentNode' || node.type === 'subAgentNode') {
+        const modifiers = nodeConnections[node.id] || [];
+        enriched.data = { ...enriched.data };
+        
+        const personas = modifiers.filter(m => m.type === 'personaNode').map(m => m.data.title || m.data.label);
+        const apiKeys = modifiers.filter(m => m.type === 'apiNode').map(m => m.data.title || m.data.label);
+        const mcpServers = modifiers.filter(m => m.type === 'mcpNode').map(m => m.data.title || m.data.label);
+        
+        if (personas.length > 0) enriched.data.personas = personas;
+        if (apiKeys.length > 0) enriched.data.apiKeys = apiKeys;
+        if (mcpServers.length > 0) enriched.data.mcpServers = mcpServers;
+      }
+      return enriched;
+    });
+
     const activeManifest = {
       templateId: flow.id,
       flowName: flow.name,
@@ -94,8 +127,8 @@ router.post('/compile', async (req, res) => {
       compiledAt: new Date().toISOString(),
       tools: uniqueTools,
       graph: {
-        nodes: parsedNodes,
-        edges: JSON.parse(flow.edges)
+        nodes: enrichedNodes,
+        edges: parsedEdges
       }
     };
 
