@@ -12,7 +12,7 @@ const prisma = new PrismaClient();
 async function getLatestCommitHash(repoUrl) {
   try {
     // Use git ls-remote to get the HEAD hash without cloning
-    const { stdout } = await execAsync(`git ls-remote ${repoUrl} HEAD`);
+    const { stdout } = await execAsync(`git ls-remote "${repoUrl}" HEAD`);
     if (!stdout) return null;
     return stdout.split('\t')[0].trim();
   } catch (e) {

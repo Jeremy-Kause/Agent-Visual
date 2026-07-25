@@ -9,7 +9,7 @@ const os = require('os');
 const activeJsonPath = path.join(process.cwd(), '.agent-flows', 'active.json');
 
 if (!fs.existsSync(activeJsonPath)) {
-  console.error("No active flow found. Please run 'Set Active' from the Web UI.");
+  console.error(`No active flow found at: ${activeJsonPath}. Please run 'Set Active' from the Web UI.`);
   process.exit(1);
 }
 
@@ -36,8 +36,8 @@ function ensureToolsCached(tools) {
       
       // Clone and checkout
       try {
-        execSync(`git clone ${tool.sourceUrl} "${toolDir}"`, { stdio: 'ignore' });
-        execSync(`git checkout ${tool.commitHash}`, { cwd: toolDir, stdio: 'ignore' });
+        execSync(`git clone "${tool.sourceUrl}" "${toolDir}"`, { stdio: 'ignore' });
+        execSync(`git checkout "${tool.commitHash}"`, { cwd: toolDir, stdio: 'ignore' });
         console.log(`Successfully cached ${tool.name}`);
       } catch (e) {
         console.error(`Failed to cache ${tool.name}:`, e.message);
