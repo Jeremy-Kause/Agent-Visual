@@ -2,6 +2,7 @@ const express = require('express');
 const http = require('http');
 const cors = require('cors');
 const { Server } = require('socket.io');
+const { WebSocketServer } = require('ws');
 const { runSimulation } = require('./simulation');
 require('dotenv').config();
 
@@ -18,6 +19,19 @@ app.use('/api/flows', flowsRouter);
 const server = http.createServer(app);
 const io = new Server(server, {
   cors: { origin: "*", methods: ["GET", "POST"] }
+});
+
+const wss = new WebSocketServer({ server, path: '/telemetry' });
+
+wss.on('connection', (ws) => {
+  ws.on('message', (message) => {
+    // Broadcast the message to all connected clients (e.g. the React UI)
+    wss.clients.forEach((client) => {
+      if (client !== ws && client.readyState === 1) { // 1 is OPEN
+        client.send(message.toString());
+      }
+    });
+  });
 });
 
 io.on('connection', (socket) => {
